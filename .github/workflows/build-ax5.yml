@@ -19,10 +19,26 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 360
     steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
+            bzip2 ccache clang cmake cpio curl device-tree-compiler ecj fastjar flex g++-multilib \
+            gawk gcc-multilib gettext git gperf haveged help2man intltool libelf-dev \
+            libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev \
+            libncurses5-dev libncursesw5-dev libpython3-dev libreadline-dev libssl-dev \
+            libtool lrzsz mkisofs msmtp nano ninja-build p7zip p7zip-full patch pkgconf \
+            python3 python3-pyelftools python3-setuptools qemu-utils rsync scons \
+            squashfs-tools subversion swig texinfo uglifyjs unzip upx-ucl \
+            vim-common wget xmlto xxd zlib1g-dev
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+
       - name: Free runner disk space
         uses: easimon/maximize-build-space@fc881a613ad2a34aca9c9624518214ebc21dfc0c # v10
         with:
-          root-reserve-mb: 1024
+          root-reserve-mb: 2048
           swap-size-mb: 1024
           remove-dotnet: "true"
           remove-android: "true"
@@ -30,12 +46,6 @@ jobs:
 
       - name: Check out build instructions
         uses: actions/checkout@v4
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y             ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential             bzip2 ccache clang cmake cpio curl device-tree-compiler ecj fastjar flex g++-multilib             gawk gcc-multilib gettext git gperf haveged help2man intltool libelf-dev             libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev             libncurses5-dev libncursesw5-dev libpython3-dev libreadline-dev libssl-dev             libtool lrzsz mkisofs msmtp nano ninja-build p7zip p7zip-full patch pkgconf             python3 python3-pyelftools python3-setuptools qemu-utils rsync scons             squashfs-tools subversion swig texinfo uglifyjs unzip upx-ucl             vim-common wget xmlto xxd zlib1g-dev
-          df -h /
 
       - name: Fetch pinned LiBwrt source
         run: |
@@ -51,17 +61,17 @@ jobs:
 
           path = Path("target/linux/qualcommax/image/ipq60xx.mk")
           text = path.read_text()
-          marker = "define Device/redmi_ax5\n"
+          marker = "define Device/redmi_ax5\\n"
           if text.count(marker) != 1:
               raise SystemExit("Expected exactly one Device/redmi_ax5 stanza")
           start = text.index(marker) + len(marker)
-          end = text.find("\nendef", start)
+          end = text.find("\\nendef", start)
           if end < 0:
               raise SystemExit("Could not find end of Device/redmi_ax5 stanza")
           stanza = text[start:end]
           if "ap-cp03-c1" in stanza:
               raise SystemExit("Board identifier already present; refusing duplicate patch")
-          text = text[:start] + "  SUPPORTED_DEVICES += ap-cp03-c1\n" + text[start:]
+          text = text[:start] + "  SUPPORTED_DEVICES += ap-cp03-c1\\n" + text[start:]
           path.write_text(text)
           print("Patched only the image compatibility metadata for ap-cp03-c1")
           PY
@@ -91,14 +101,14 @@ jobs:
           mkdir -p artifact
           mapfile -t images < <(find openwrt/bin/targets/qualcommax/ipq60xx -maxdepth 1 -type f -name '*redmi_ax5*squashfs-sysupgrade.bin')
           if [ "${#images[@]}" -ne 1 ]; then
-            printf 'Expected one AX5 sysupgrade image, found %s\n' "${#images[@]}"
-            find openwrt/bin/targets/qualcommax/ipq60xx -maxdepth 1 -type f -printf '%f\n' || true
+            printf 'Expected one AX5 sysupgrade image, found %s\\n' "${#images[@]}"
+            find openwrt/bin/targets/qualcommax/ipq60xx -maxdepth 1 -type f -printf '%f\\n' || true
             exit 1
           fi
           cp "${images[0]}" artifact/
           (
             cd artifact
-            shasum -a 256 *.bin > SHA256SUMS
+            sha256sum *.bin > SHA256SUMS
           )
           ls -lh artifact
           cat artifact/SHA256SUMS
