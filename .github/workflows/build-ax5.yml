@@ -61,17 +61,17 @@ jobs:
 
           path = Path("target/linux/qualcommax/image/ipq60xx.mk")
           text = path.read_text()
-          marker = "define Device/redmi_ax5\\n"
+          marker = "define Device/redmi_ax5\n"
           if text.count(marker) != 1:
               raise SystemExit("Expected exactly one Device/redmi_ax5 stanza")
           start = text.index(marker) + len(marker)
-          end = text.find("\\nendef", start)
+          end = text.find("\nendef", start)
           if end < 0:
               raise SystemExit("Could not find end of Device/redmi_ax5 stanza")
           stanza = text[start:end]
           if "ap-cp03-c1" in stanza:
               raise SystemExit("Board identifier already present; refusing duplicate patch")
-          text = text[:start] + "  SUPPORTED_DEVICES += ap-cp03-c1\\n" + text[start:]
+          text = text[:start] + "  SUPPORTED_DEVICES += ap-cp03-c1\n" + text[start:]
           path.write_text(text)
           print("Patched only the image compatibility metadata for ap-cp03-c1")
           PY
@@ -101,8 +101,8 @@ jobs:
           mkdir -p artifact
           mapfile -t images < <(find openwrt/bin/targets/qualcommax/ipq60xx -maxdepth 1 -type f -name '*redmi_ax5*squashfs-sysupgrade.bin')
           if [ "${#images[@]}" -ne 1 ]; then
-            printf 'Expected one AX5 sysupgrade image, found %s\\n' "${#images[@]}"
-            find openwrt/bin/targets/qualcommax/ipq60xx -maxdepth 1 -type f -printf '%f\\n' || true
+            printf 'Expected one AX5 sysupgrade image, found %s\n' "${#images[@]}"
+            find openwrt/bin/targets/qualcommax/ipq60xx -maxdepth 1 -type f -printf '%f\n' || true
             exit 1
           fi
           cp "${images[0]}" artifact/
