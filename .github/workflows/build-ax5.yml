@@ -79,12 +79,16 @@ jobs:
       - name: Configure AX5 target
         working-directory: openwrt
         run: |
+          printf '%s\n' 'src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git^2f47af550bc2562f103b4966f494e456b0e0b931' >> feeds.conf.default
           ./scripts/feeds update -a
+          test "$(git -C feeds/nikki rev-parse HEAD)" = '2f47af550bc2562f103b4966f494e456b0e0b931'
           ./scripts/feeds install -a
           cat > .config <<'EOF'
           CONFIG_TARGET_qualcommax=y
           CONFIG_TARGET_qualcommax_ipq60xx=y
           CONFIG_TARGET_qualcommax_ipq60xx_DEVICE_redmi_ax5=y
+          CONFIG_PACKAGE_luci-app-nikki=y
+          CONFIG_PACKAGE_mihomo-meta=y
           EOF
           make defconfig
           grep -E '^(CONFIG_TARGET_qualcommax|CONFIG_TARGET_qualcommax_ipq60xx|CONFIG_TARGET_qualcommax_ipq60xx_DEVICE_redmi_ax5)=' .config
@@ -95,7 +99,7 @@ jobs:
           make download -j8
           make -j"$(nproc)" V=s
 
-      - name: Collect firmware and checksum
+      - name: Verify firmware packages and collect artifact
         run: |
           set -euo pipefail
           mkdir -p artifact
@@ -105,7 +109,18 @@ jobs:
             find openwrt/bin/targets/qualcommax/ipq60xx -maxdepth 1 -type f -printf '%f\n' || true
             exit 1
           fi
-          cp "${images[0]}" artifact/
+          manifest="${images[0]%-squashfs-sysupgrade.bin}.manifest"
+          required_packages=(
+            firewall4 nikki luci-app-nikki mihomo-meta
+            kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun kmod-dummy
+          )
+          for package in "${required_packages[@]}"; do
+            awk -v name="$package" '$1 == name { print; found = 1 } END { exit !found }' "$manifest" || {
+              printf 'Missing required package in image manifest: %s\n' "$package" >&2
+              exit 1
+            }
+          done
+          cp "${images[0]}" "$manifest" artifact/
           (
             cd artifact
             sha256sum *.bin > SHA256SUMS
@@ -116,7 +131,7 @@ jobs:
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: redmi-ax5-ap-cp03-c1-sysupgrade
+          name: redmi-ax5-ap-cp03-c1-nikki-sysupgrade
           path: artifact/*
           if-no-files-found: error
           retention-days: 30
