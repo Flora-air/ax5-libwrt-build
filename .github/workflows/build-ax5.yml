@@ -110,6 +110,10 @@ jobs:
             exit 1
           fi
           manifest="${images[0]%-squashfs-sysupgrade.bin}.manifest"
+          if [ ! -f "$manifest" ]; then
+            manifest="${images[0]%-redmi_ax5-squashfs-sysupgrade.bin}.manifest"
+          fi
+          test -f "$manifest"
           required_packages=(
             firewall4 nikki luci-app-nikki mihomo-meta
             kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun kmod-dummy
