@@ -1,4 +1,4 @@
-name: Build Redmi AX5 LiBwrt
+name: Build Redmi AX5 LiBwrt with Nikki and EasyTier
 
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ax5-firmware-build
+  group: ax5-firmware-build-nikki-easytier
   cancel-in-progress: false
 
 jobs:
@@ -80,7 +80,9 @@ jobs:
         working-directory: openwrt
         run: |
           printf '%s\n' 'src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git^2f47af550bc2562f103b4966f494e456b0e0b931' >> feeds.conf.default
+          printf '%s\n' 'src-git easytier https://github.com/EasyTier/luci-app-easytier.git^bbe6b84f7270813c49ab9a8d0a6d69cfd86a8f74' >> feeds.conf.default
           ./scripts/feeds update -a
+          test "$(git -C feeds/easytier rev-parse HEAD)" = 'bbe6b84f7270813c49ab9a8d0a6d69cfd86a8f74'
           test "$(git -C feeds/nikki rev-parse HEAD)" = '2f47af550bc2562f103b4966f494e456b0e0b931'
           ./scripts/feeds install -a
           cat > .config <<'EOF'
@@ -89,6 +91,8 @@ jobs:
           CONFIG_TARGET_qualcommax_ipq60xx_DEVICE_redmi_ax5=y
           CONFIG_PACKAGE_luci-app-nikki=y
           CONFIG_PACKAGE_mihomo-meta=y
+          CONFIG_PACKAGE_easytier-noweb=y
+          CONFIG_PACKAGE_luci-app-easytier=y
           EOF
           make defconfig
           grep -E '^(CONFIG_TARGET_qualcommax|CONFIG_TARGET_qualcommax_ipq60xx|CONFIG_TARGET_qualcommax_ipq60xx_DEVICE_redmi_ax5)=' .config
@@ -115,7 +119,7 @@ jobs:
           fi
           test -f "$manifest"
           required_packages=(
-            firewall4 nikki luci-app-nikki mihomo-meta
+            firewall4 nikki luci-app-nikki mihomo-meta easytier-noweb luci-app-easytier
             kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun kmod-dummy
           )
           for package in "${required_packages[@]}"; do
@@ -135,7 +139,7 @@ jobs:
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: redmi-ax5-ap-cp03-c1-nikki-sysupgrade
+          name: redmi-ax5-ap-cp03-c1-nikki-easytier-sysupgrade
           path: artifact/*
           if-no-files-found: error
           retention-days: 30
